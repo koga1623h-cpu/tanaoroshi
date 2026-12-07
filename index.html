@@ -388,6 +388,32 @@ main{padding:0; background:var(--surface);}
 /* footer: remove bottom gap, square buttons */
 #ftr{padding:10px 12px var(--safe-b);}
 #ftr .btn{border-radius:0;}
+/* ---- 共同棚卸 ---- */
+.name-input{width:100%; padding:11px 12px; font-size:16px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); font-family:var(--font); color:var(--ink); outline:none;}
+.name-input:focus{border-color:var(--ink-soft); background:#fff;}
+.sess-line{font-size:12px; color:var(--ink-faint); margin:-6px 0 14px;}
+.sess-line b{font-family:var(--mono); color:var(--ink); font-size:13px; letter-spacing:.06em;}
+.team-step{border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; background:var(--surface);}
+.ts-h{display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700; margin-bottom:9px;}
+.ts-n{width:22px; height:22px; border-radius:50%; background:var(--panel); color:#fff; font-size:12px; display:grid; place-items:center; font-family:var(--mono);}
+.ts-who{margin-left:auto; font-size:11px; font-weight:600; color:var(--ink-soft); background:var(--surface-2); border:1px solid var(--line); padding:2px 8px; border-radius:99px;}
+.team-step .btn{width:100%;}
+.ts-hint{font-size:11.5px; color:var(--ink-faint); line-height:1.55; margin-top:7px;}
+.mg-file{display:flex; justify-content:space-between; gap:10px; padding:9px 2px; border-bottom:1px solid var(--line); font-size:13.5px;}
+.mg-file .who{font-weight:700;}
+.mg-file .st{font-family:var(--mono); font-size:12px; color:var(--ink-soft); text-align:right;}
+.mg-file .warn{color:var(--diff);}
+.mg-note{font-size:12px; color:var(--diff); background:var(--diff-bg); border:1px solid var(--diff-line); border-radius:9px; padding:8px 10px; margin:8px 0;}
+.mg-sum{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:13.5px; line-height:1.7; margin:12px 0;}
+.mg-sum b{font-family:var(--mono);}
+.mg-h{font-size:13px; font-weight:700; color:var(--ink-soft); margin:16px 0 4px;}
+.mg-c{padding:10px 2px; border-bottom:1px solid var(--line);}
+.mg-c .rname{margin-bottom:2px;}
+.mg-opts{display:flex; flex-wrap:wrap; gap:6px; margin-top:7px;}
+.mg-opt{height:34px; padding:0 11px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font-size:13px; font-weight:600; cursor:pointer;}
+.mg-opt b{font-family:var(--mono); margin-left:4px;}
+.mg-opt.on{background:var(--panel); color:#fff; border-color:var(--panel);}
+.mg-actions{display:flex; gap:9px; margin-top:16px; position:sticky; bottom:0; background:var(--surface); padding:10px 0 4px;}
 </style>
 </head>
 <body>
@@ -397,7 +423,8 @@ main{padding:0; background:var(--surface);}
     <button class="wh-switch" id="whSwitch" type="button" aria-label="倉庫を切り替え">
       <span class="wh-dot"></span><span class="wh-name" id="whNameLbl">倉庫</span><span class="wh-caret">▾</span>
     </button>
-    <button class="hpill" id="histBtn" style="margin-left:auto">履歴</button>
+    <button class="hpill" id="teamBtn" style="margin-left:auto">共同</button>
+    <button class="hpill" id="histBtn" style="margin-left:8px">履歴</button>
     <button class="gear" id="gearBtn" aria-label="設定" style="margin-left:8px">⚙︎</button>
   </div>
   <div class="readout">
@@ -431,7 +458,7 @@ main{padding:0; background:var(--surface);}
   <p>Excelを読み込んで、現物を数えた実数を入力します。理論在庫との差異は自動で計算されます。</p>
   <button class="btn primary" id="loadBtn0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>Excelを読み込む</button>
   <div class="steps">
-    <div class="step"><span class="sn">1</span><span>抽出したExcel（.xlsx / .csv）を読み込む</span></div>
+    <div class="step"><span class="sn">1</span><span>抽出したExcel（.xlsx / .csv）を読み込む<br><small style="color:var(--ink-faint)">リーダーから届いた共同棚卸のファイルもここから</small></span></div>
     <div class="step"><span class="sn">2</span><span>実数を入力（「＝理論」「在庫0」で時短）</span></div>
     <div class="step"><span class="sn">3</span><span>差異のある品目を確認し、結果を書き出す</span></div>
   </div>
@@ -500,6 +527,46 @@ main{padding:0; background:var(--surface);}
   </div>
 </div>
 
+<div class="scrim" id="teamScrim">
+  <div class="sheet" id="teamSheet">
+    <div class="grab"></div>
+    <h2>みんなで棚卸</h2>
+    <p class="sub">1つの倉庫を複数人で同時に数えるときに使います。</p>
+
+    <div class="field">
+      <label>あなたの名前（担当者）</label>
+      <input type="text" id="myNameInput" class="name-input" placeholder="例：山田" autocomplete="off">
+      <div class="hint">結果ファイルと「担当者」列に入ります。</div>
+    </div>
+    <div class="sess-line" id="sessLine"></div>
+
+    <div class="team-step">
+      <div class="ts-h"><span class="ts-n">1</span>はじめるとき<span class="ts-who">リーダー</span></div>
+      <button class="btn primary wide" id="shareSetBtn">メンバーにリストを配る</button>
+      <div class="ts-hint">LINE・Teams・メールなどで送れます。受け取った人は「Excelを読み込む」でこのファイルを開くだけ。列の設定が済んだ状態で始められます。</div>
+    </div>
+    <div class="team-step">
+      <div class="ts-h"><span class="ts-n">2</span>数え終わったら<span class="ts-who">メンバー</span></div>
+      <button class="btn primary wide" id="shareResultBtn">自分の結果を送る</button>
+      <div class="ts-hint">入力した実数・メモがファイルになります。リーダーに送ってください。</div>
+    </div>
+    <div class="team-step">
+      <div class="ts-h"><span class="ts-n">3</span>まとめるとき<span class="ts-who">リーダー</span></div>
+      <button class="btn primary wide" id="mergeBtn">結果ファイルを結合する</button>
+      <div class="ts-hint">複数のファイルをまとめて選べます。同じ品目を2人以上が入力していたら、確認画面でどの数を使うか選べます。</div>
+      <button class="btn ghost wide" id="undoMergeBtn" style="display:none;margin-top:9px">直前の結合を取り消す</button>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="mergeScrim">
+  <div class="sheet full">
+    <div class="grab"></div>
+    <div id="mergeBody"></div>
+  </div>
+</div>
+
+<input type="file" id="mergeInput" accept=".xlsx,.xls,.csv" multiple style="display:none">
 <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.tsv" style="display:none">
 <div class="toast" id="toast"></div>
 
@@ -525,7 +592,7 @@ main{padding:0; background:var(--surface);}
   var WH_CUR    = "tanaoroshi_wh_cur_v1";   // current warehouse id
 
   var state = {
-    whId:"", fileName:"", wb:null, sheetNames:[], sheetName:"",
+    whId:"", sessionId:"", fileName:"", wb:null, sheetNames:[], sheetName:"",
     headers:[], rows:[],
     mainCol:"", subCol:"", qtyCol:"", extraCols:[],
     filter:"all", search:""
@@ -574,6 +641,7 @@ main{padding:0; background:var(--surface);}
       localStorage.setItem(whSlotKey(state.whId), JSON.stringify({
         fileName:state.fileName, sheetName:state.sheetName, headers:state.headers,
         mainCol:state.mainCol, subCol:state.subCol, qtyCol:state.qtyCol, extraCols:state.extraCols,
+        sessionId:state.sessionId||"",
         rows: state.rows
       }));
       localStorage.setItem(WH_CUR, state.whId);
@@ -588,9 +656,10 @@ main{padding:0; background:var(--surface);}
     state.sheetNames=d.sheetName?[d.sheetName]:[];
     state.headers=d.headers||[]; state.mainCol=d.mainCol||""; state.subCol=d.subCol||"";
     state.qtyCol=d.qtyCol||""; state.extraCols=d.extraCols||[];
+    state.sessionId=d.sessionId||"";
     state.filter="all"; state.search="";
     state.rows=d.rows;
-    state.rows.forEach(function(r){ if(r.__actual==null) r.__actual=""; if(r.__memo==null) r.__memo=""; });
+    state.rows.forEach(function(r){ if(r.__actual==null) r.__actual=""; if(r.__memo==null) r.__memo=""; if(r.__by==null) r.__by=""; });
     return true;
   }
   function updateWhLabel(){ var el=$("whNameLbl"); if(el) el.textContent = whName(state.whId) || "倉庫"; }
@@ -661,7 +730,7 @@ main{padding:0; background:var(--surface);}
       var arr=aoa[rr]; var any=false; var obj={};
       for(var ci=0; ci<headers.length; ci++){ var v=arr[ci]==null?"":arr[ci]; if(String(v).trim()!=="") any=true; obj[headers[ci]]=v; }
       if(!any) continue;
-      obj.__actual=""; obj.__memo=""; obj.__id=rows.length; obj.__cat="unchecked";
+      obj.__actual=""; obj.__memo=""; obj.__by=""; obj.__id=rows.length; obj.__cat="unchecked";
       rows.push(obj);
     }
     state.headers=headers; state.rows=rows;
@@ -672,11 +741,14 @@ main{padding:0; background:var(--surface);}
     reader.onload=function(e){
       try{
         var wb=XLSX.read(new Uint8Array(e.target.result),{type:"array"});
+        var meta=readMeta(wb);
+        if(meta){ importShared(wb, meta, file); return; }
         if(mode==="add" || !state.whId){
           var nid=whNewId();
           whAdd(nid, defaultWhName(file.name));
           state.whId=nid;
         }
+        state.sessionId="";
         state.wb=wb; state.fileName=file.name; state.sheetNames=wb.SheetNames.slice();
         loadSheet(wb.SheetNames[0]);
         if(!state.rows.length){ toast("データ行が見つかりませんでした"); return; }
@@ -839,6 +911,7 @@ main{padding:0; background:var(--surface);}
       var st=rowState(row); var cat=st.k;
       if(row.__cat!==cat){ counts[row.__cat]--; counts[cat]++; row.__cat=cat; }
       el.className="item"+(cat!=="unchecked"?" "+cat:"")+(state.scannedId===row.__id?" scanned":"");
+      row.__by = (row.__actual===""||row.__actual==null) ? "" : (getMyName()||row.__by||"");
       if(cat==="unchecked"){ badge.style.display="none"; }
       else { badge.style.display=""; badge.className="diff-badge "+cat; badge.textContent=badgeText(st); }
       renderStats(); save();
@@ -932,7 +1005,7 @@ main{padding:0; background:var(--surface);}
   });
   $("resetBtn").addEventListener("click", function(){
     if(!confirm("入力した実数とメモをすべて消しますか？品目データは残ります。")) return;
-    state.rows.forEach(function(r){ r.__actual=""; r.__memo=""; }); recount(); saveNow(); buildList(); closeSheet(); toast("入力をリセットしました");
+    state.rows.forEach(function(r){ r.__actual=""; r.__memo=""; r.__by=""; }); recount(); saveNow(); buildList(); closeSheet(); toast("入力をリセットしました");
   });
   $("wipeBtn").addEventListener("click", function(){
     var id=state.whId; if(!id) return;
@@ -941,7 +1014,7 @@ main{padding:0; background:var(--surface);}
       if(!confirm("この倉庫「"+whName(id)+"」を削除します。\n入力結果と履歴も消え、最初の画面に戻ります。よろしいですか？")) return;
       ix=ix.filter(function(w){return w.id!==id;}); whSetIndex(ix);
       try{ localStorage.removeItem(whSlotKey(id)); localStorage.removeItem(whHistKey(id)); localStorage.removeItem(WH_CUR); }catch(e){}
-      state.whId=""; state.rows=[]; state.headers=[]; state.fileName=""; state.wb=null; state.sheetNames=[];
+      state.whId=""; state.sessionId=""; state.rows=[]; state.headers=[]; state.fileName=""; state.wb=null; state.sheetNames=[];
       counts={match:0,diff:0,counted:0,unchecked:0}; updateWhLabel(); closeSheet(); showWelcome();
     }else{
       closeSheet(); deleteWarehouse(id);
@@ -960,10 +1033,11 @@ main{padding:0; background:var(--surface);}
       o["判定"]= st.k==="match"?"一致": st.k==="diff"?"差異": st.k==="counted"?"確認":"未";
       o["有無"]= st.k==="unchecked"?"未": (st.actual>0?"有":"無");
       o["メモ"]= r.__memo||"";
+      o["担当者"]= st.k==="unchecked"?"":(r.__by||"");
       o["確認日時"]= st.k==="unchecked"?"":stamp;
       out.push(o);
     }
-    var cols=state.headers.concat(["実数","差異","判定","有無","メモ","確認日時"]);
+    var cols=state.headers.concat(["実数","差異","判定","有無","メモ","担当者","確認日時"]);
     var ws=XLSX.utils.json_to_sheet(out,{header:cols});
     var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "棚卸結果"); return wb;
   }
@@ -1170,6 +1244,329 @@ main{padding:0; background:var(--surface);}
       });
     });
   }
+
+  // ---------- 共同棚卸（配布・結果送付・結合） ----------
+  var META_SHEET="_tanaoroshi", META_FORMAT="tanaoroshi-share-v1";
+  var NAME_KEY="tanaoroshi_myname_v1";
+  function getMyName(){ try{ return (localStorage.getItem(NAME_KEY)||"").trim(); }catch(e){ return ""; } }
+  function setMyName(v){ try{ localStorage.setItem(NAME_KEY, String(v||"").trim()); }catch(e){} }
+  function askMyName(msg){
+    var cur=getMyName(); if(cur) return cur;
+    var v=prompt(msg||"あなたの名前を入力してください（結果に担当者として残ります）", "");
+    if(v==null) return null; v=v.trim(); if(v) setMyName(v); return v;
+  }
+  function newSessionId(){ return "s"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36); }
+  function shortSess(id){ return id? String(id).slice(-4).toUpperCase() : ""; }
+  function safeName(s){ return String(s||"").replace(/[\\\/:*?"<>|#&'()%{}\[\]]/g,"").replace(/\s+/g," ").trim() || "棚卸"; }
+  function stampStr(){ var d=new Date(); return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"_"+pad(d.getHours())+pad(d.getMinutes()); }
+  function uniqueWhName(base){
+    base=String(base||"倉庫").trim()||"倉庫";
+    var names={}; whGetIndex().forEach(function(w){names[w.name]=1;});
+    if(!names[base]) return base;
+    for(var n=2;n<999;n++){ if(!names[base+"("+n+")"]) return base+"("+n+")"; }
+    return base;
+  }
+  function sigOf(row, hs){ return hs.map(function(h){ return String(row[h]==null?"":row[h]).trim(); }).join("\u0001"); }
+
+  function readMeta(wb){
+    var ws=wb.Sheets&&wb.Sheets[META_SHEET]; if(!ws) return null;
+    var aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:""}), o={};
+    aoa.forEach(function(r){ if(r[0]!=="") o[String(r[0])]=r[1]; });
+    if(o.format!==META_FORMAT) return null;
+    try{ o.cfg=JSON.parse(o.cfg||"{}"); }catch(e){ o.cfg={}; }
+    return o;
+  }
+  function appendMeta(wb, kind, extra){
+    var cfg={ headers:state.headers, main:state.mainCol, sub:state.subCol, qty:state.qtyCol, extra:state.extraCols };
+    var rows=[["key","value"],["format",META_FORMAT],["kind",kind],["sessionId",state.sessionId],
+      ["whName",whName(state.whId)],["fileName",state.fileName],["cfg",JSON.stringify(cfg)],["exportedAt",new Date().toISOString()]];
+    if(extra) Object.keys(extra).forEach(function(k){ rows.push([k, extra[k]]); });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), META_SHEET);
+    wb.Workbook=wb.Workbook||{}; wb.Workbook.Sheets=wb.SheetNames.map(function(n){ return {name:n, Hidden:n===META_SHEET?1:0}; });
+    return wb;
+  }
+  function visibleSheet(wb){
+    for(var i=0;i<wb.SheetNames.length;i++) if(wb.SheetNames[i]!==META_SHEET) return wb.Sheets[wb.SheetNames[i]];
+    return null;
+  }
+  // 結果ファイルの表を {headerIdx, rows(aoa)} に分解
+  function readTable(wb){
+    var ws=visibleSheet(wb); if(!ws) return null;
+    var aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",blankrows:false});
+    var hIdx=0;
+    for(var r=0;r<Math.min(aoa.length,15);r++){
+      var c=0; for(var q=0;q<aoa[r].length;q++){ if(String(aoa[r][q]).trim()!=="") c++; }
+      if(c>=2){ hIdx=r; break; }
+    }
+    var idx={}; (aoa[hIdx]||[]).forEach(function(h,i){ var k=String(h).trim(); if(k!=="" && !(k in idx)) idx[k]=i; });
+    var data=[];
+    for(var j=hIdx+1;j<aoa.length;j++){
+      var any=false; for(var q2=0;q2<aoa[j].length;q2++){ if(String(aoa[j][q2]).trim()!==""){ any=true; break; } }
+      if(any) data.push(aoa[j]);
+    }
+    return {idx:idx, data:data};
+  }
+  function dl(wb, fname){
+    var arr=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+    deliver(new Blob([arr],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), fname);
+  }
+
+  // ① リーダー：リストを配る
+  function shareSet(){
+    if(!state.rows.length){ toast("先にExcelを読み込んでください"); return; }
+    if(!state.sessionId){ state.sessionId=newSessionId(); saveNow(); }
+    var out=state.rows.map(function(r){ var o={}; state.headers.forEach(function(h){ o[h]=r[h]; }); return o; });
+    var wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(out,{header:state.headers}), "棚卸リスト");
+    appendMeta(wb, "set");
+    dl(wb, safeName(whName(state.whId))+"_共同棚卸_"+shortSess(state.sessionId)+".xlsx");
+    renderTeam();
+  }
+  // ② メンバー：自分の結果を送る
+  function shareResult(){
+    if(!state.rows.length){ toast("データがありません"); return; }
+    var done=counts.match+counts.diff+counts.counted;
+    if(!done){ toast("まだ実数が入力されていません"); return; }
+    var nm=askMyName(); if(nm==null) return;
+    nm=nm||"担当者";
+    // 名前未設定のまま入力した行にも担当者を入れる
+    state.rows.forEach(function(r){ if(r.__actual!==""&&r.__actual!=null&&!r.__by) r.__by=nm; });
+    saveNow();
+    var wb=buildResultWorkbook();
+    appendMeta(wb, "result", {member:nm});
+    dl(wb, safeName(whName(state.whId))+"_結果_"+safeName(nm)+"_"+stampStr()+".xlsx");
+    renderTeam();
+  }
+
+  // 配布ファイル／結果ファイルを「Excelを読み込む」で開いたとき
+  function importShared(wb, meta, file){
+    var sid=String(meta.sessionId||"");
+    if(meta.kind==="result" && sid && state.sessionId===sid && state.rows.length){
+      parseMergeFiles([{name:file.name, lastModified:file.lastModified||0, wb:wb}]); return;
+    }
+    if(sid){
+      var ix=whGetIndex();
+      for(var i=0;i<ix.length;i++){
+        var d=(ix[i].id===state.whId)? state : whReadSlot(ix[i].id);
+        if(d && d.sessionId===sid){
+          if(meta.kind==="result"){
+            if(ix[i].id!==state.whId) switchWarehouse(ix[i].id);
+            parseMergeFiles([{name:file.name, lastModified:file.lastModified||0, wb:wb}]); return;
+          }
+          if(confirm("この共同棚卸はすでに「"+ix[i].name+"」として読み込まれています。\nその倉庫を開きますか？\n（キャンセルで新しい倉庫として読み込みます）")){
+            switchWarehouse(ix[i].id); return;
+          }
+          break;
+        }
+      }
+    }
+    var cfg=meta.cfg||{}, H=Array.isArray(cfg.headers)?cfg.headers:[];
+    var t=readTable(wb);
+    if(!t || !H.length){ toast("ファイルを読み込めませんでした"); return; }
+    var ai=t.idx["実数"], mi=t.idx["メモ"], bi=t.idx["担当者"];
+    var rows=t.data.map(function(arr, n){
+      var o={}; H.forEach(function(h){ var c=t.idx[h]; o[h]=(c==null||arr[c]==null)?"":arr[c]; });
+      o.__actual = (meta.kind==="result" && ai!=null && arr[ai]!==""&&arr[ai]!=null) ? String(arr[ai]) : "";
+      o.__memo = (meta.kind==="result" && mi!=null) ? String(arr[mi]||"") : "";
+      o.__by = (o.__actual!=="" ? String((bi!=null&&arr[bi])||meta.member||"") : "");
+      o.__id=n; o.__cat="unchecked"; return o;
+    });
+    if(!rows.length){ toast("データ行が見つかりませんでした"); return; }
+    saveNow();
+    var nid=whNewId(); whAdd(nid, uniqueWhName(meta.whName||"共同棚卸"));
+    state.whId=nid; state.sessionId=sid; state.wb=null;
+    state.fileName=String(meta.fileName||file.name); state.sheetName=""; state.sheetNames=[];
+    state.headers=H.slice(); state.mainCol=cfg.main||""; state.subCol=cfg.sub||""; state.qtyCol=cfg.qty||""; state.extraCols=(cfg.extra||[]).slice();
+    state.filter="all"; state.search=""; state.rows=rows;
+    if(searchInput){ searchInput.value=""; clrBtn.style.display="none"; }
+    chipsToAll(); recount(); saveNow(); updateWhLabel(); showData(); buildList(); listEl.scrollTop=0; closeWh();
+    toast("共同棚卸を開始しました（"+rows.length+"件）");
+    if(meta.kind==="set" && !getMyName()){
+      setTimeout(function(){ askMyName("あなたの名前を入力してください\n（リーダーに送る結果に担当者として残ります）"); }, 400);
+    }
+  }
+
+  // ③ リーダー：結果ファイルを結合
+  var mergeInput=$("mergeInput"), mergeScrim=$("mergeScrim"), mergeBody=$("mergeBody");
+  var plan=null;
+  mergeInput.addEventListener("change", function(){
+    var fs=Array.prototype.slice.call(mergeInput.files||[]); mergeInput.value="";
+    if(!fs.length) return;
+    var list=[], left=fs.length;
+    fs.forEach(function(f){
+      var rd=new FileReader();
+      rd.onload=function(e){
+        try{ list.push({name:f.name, lastModified:f.lastModified||0, wb:XLSX.read(new Uint8Array(e.target.result),{type:"array"})}); }
+        catch(err){ list.push({name:f.name, error:"読み込めません"}); }
+        if(--left===0) parseMergeFiles(list);
+      };
+      rd.onerror=function(){ list.push({name:f.name, error:"読み込めません"}); if(--left===0) parseMergeFiles(list); };
+      rd.readAsArrayBuffer(f);
+    });
+  });
+
+  function parseMergeFiles(files){
+    if(!state.rows.length){ toast("先に倉庫のデータを開いてください"); return; }
+    var sources=[];
+    files.forEach(function(f){
+      var src={file:f.name, lastModified:f.lastModified, who:"", entries:{}, filled:0, unmatched:0, error:f.error||"", sessWarn:false};
+      sources.push(src);
+      if(src.error) return;
+      var meta=readMeta(f.wb), t=readTable(f.wb);
+      if(!t || t.idx["実数"]==null){ src.error="「実数」列がありません"; return; }
+      var hs=state.headers.filter(function(h){ return h in t.idx; });
+      if(hs.length < Math.max(1, Math.ceil(state.headers.length/2))){ src.error="この倉庫と列が一致しません"; return; }
+      if(meta && meta.sessionId && state.sessionId && String(meta.sessionId)!==state.sessionId) src.sessWarn=true;
+      // 担当者名
+      var bi=t.idx["担当者"], who=meta&&meta.member?String(meta.member):"";
+      if(!who && bi!=null){ for(var k=0;k<t.data.length;k++){ var b=String(t.data[k][bi]||"").trim(); if(b){ who=b.split("・")[0]; break; } } }
+      if(!who) who=f.name.replace(/\.[^.]+$/,"");
+      src.who=who;
+      // 行の突き合わせ（同じ位置→同じ内容の行の順）
+      var smap={}, used={};
+      state.rows.forEach(function(r,i){ var s=sigOf(r,hs); (smap[s]=smap[s]||[]).push(i); });
+      var ai=t.idx["実数"], mi=t.idx["メモ"];
+      t.data.forEach(function(arr, j){
+        var a=arr[ai], m=mi!=null?String(arr[mi]||"").trim():"";
+        var hasA = a!==""&&a!=null&&!isNaN(num(a));
+        if(!hasA && !m) return;
+        var o={}; hs.forEach(function(h){ o[h]=arr[t.idx[h]]; });
+        var s=sigOf(o,hs), target=-1;
+        if(j<state.rows.length && !used[j] && sigOf(state.rows[j],hs)===s) target=j;
+        else { var cand=smap[s]||[]; for(var c=0;c<cand.length;c++){ if(!used[cand[c]]){ target=cand[c]; break; } } }
+        if(target<0){ src.unmatched++; return; }
+        used[target]=1;
+        src.entries[target]={a:hasA?num(a):null, m:m};
+        if(hasA) src.filled++;
+      });
+    });
+    // 同じ担当者のファイルが複数 → 新しいほうを使う
+    var byWho={}, dupNote=[];
+    sources.forEach(function(s){
+      if(s.error) return;
+      var p=byWho[s.who];
+      if(p){ var older=(p.lastModified>s.lastModified)?s:p; older.error="同じ担当者の新しいファイルを使用"; dupNote.push(s.who); if(older===p) byWho[s.who]=s; }
+      else byWho[s.who]=s;
+    });
+    var valid=sources.filter(function(s){ return !s.error; });
+    var srcWho={}; valid.forEach(function(s){ srcWho[s.who]=1; });
+    // 行ごとの集計
+    var rowsPlan={}, conflicts=[], fill=0;
+    state.rows.forEach(function(r,i){
+      var ents=[];
+      var own=r.__actual!==""&&r.__actual!=null&&!isNaN(num(r.__actual));
+      if(own){
+        var ownWho=r.__by||getMyName()||"自分";
+        var superseded=ownWho.split("・").some(function(w){ return srcWho[w]; });
+        if(!superseded) ents.push({who:ownWho, a:num(r.__actual), own:true});
+      }
+      var memos=[];
+      valid.forEach(function(s){ var e=s.entries[i]; if(!e) return; if(e.a!=null) ents.push({who:s.who, a:e.a}); if(e.m) memos.push(e.m); });
+      var external=ents.some(function(e){ return !e.own; });
+      if(!external && !memos.length) return;
+      var vals={}; ents.forEach(function(e){ vals[e.a]=1; });
+      var p={ents:ents, memos:memos, choice:null};
+      if(Object.keys(vals).length>1){ p.choice="sum"; conflicts.push(i); }
+      rowsPlan[i]=p; if(external) fill++;
+    });
+    plan={sources:sources, rows:rowsPlan, conflicts:conflicts, fill:fill, dupNote:dupNote};
+    closeTeam(); renderMerge(); mergeScrim.classList.add("open");
+  }
+
+  function renderMerge(){
+    var html='<div class="hist-head"><h2>結果の結合</h2><button class="x" data-act="mcancel">閉じる</button></div>';
+    plan.sources.forEach(function(s){
+      html+='<div class="mg-file"><div><div class="who">'+esc(s.who||s.file)+'</div><div class="rcode">'+esc(s.file)+'</div></div>'
+        +'<div class="st">'+(s.error?'<span class="warn">'+esc(s.error)+'</span>'
+          : '入力 '+s.filled+'件'+(s.unmatched?'<br><span class="warn">一致しない行 '+s.unmatched+'</span>':''))+'</div></div>';
+    });
+    if(plan.sources.some(function(s){ return s.sessWarn && !s.error; }))
+      html+='<div class="mg-note">別の共同棚卸から作られたファイルが含まれています。品目が同じ行だけ結合します。</div>';
+    var valid=plan.sources.filter(function(s){ return !s.error; }).length;
+    html+='<div class="mg-sum">反映する品目：<b>'+plan.fill+'</b> 件<br>2人以上が違う数を入力：<b>'+plan.conflicts.length+'</b> 件</div>';
+    if(plan.conflicts.length){
+      html+='<div class="mg-h">数が食い違っている品目（どれを使うか選んでください）</div>';
+      html+='<div class="ts-hint" style="margin:0 0 4px">同じ品目が別々の場所にある場合は「合計」、同じ棚を2人で数えた場合はどちらかを選びます。</div>';
+      plan.conflicts.forEach(function(i){
+        var r=state.rows[i], p=plan.rows[i];
+        var sum=p.ents.reduce(function(t,e){ return t+e.a; },0);
+        html+='<div class="mg-c"><div class="rname">'+esc(state.mainCol?(r[state.mainCol]||"（無題）"):"（無題）")+'</div>'
+          +(state.subCol&&r[state.subCol]!==""?'<div class="rcode">'+esc(r[state.subCol])+(state.qtyCol?'　理論 '+esc(r[state.qtyCol]):'')+'</div>':'')
+          +'<div class="mg-opts">';
+        p.ents.forEach(function(e,k){ html+='<button class="mg-opt'+(p.choice===k?' on':'')+'" data-act="mpick" data-i="'+i+'" data-k="'+k+'">'+esc(e.who)+'<b>'+fmt(e.a)+'</b></button>'; });
+        html+='<button class="mg-opt'+(p.choice==="sum"?' on':'')+'" data-act="mpick" data-i="'+i+'" data-k="sum">合計<b>'+fmt(sum)+'</b></button>';
+        html+='</div></div>';
+      });
+    }
+    html+='<div class="mg-actions"><button class="btn ghost" data-act="mcancel">やめる</button>'
+      +'<button class="btn primary"'+(valid&&Object.keys(plan.rows).length?'':' disabled')+' data-act="mapply">この内容で結合する</button></div>';
+    mergeBody.innerHTML=html;
+  }
+  mergeBody.addEventListener("click", function(e){
+    var b=e.target.closest("[data-act]"); if(!b) return;
+    var act=b.getAttribute("data-act");
+    if(act==="mcancel"){ mergeScrim.classList.remove("open"); plan=null; }
+    else if(act==="mpick"){
+      var i=b.getAttribute("data-i"), k=b.getAttribute("data-k");
+      plan.rows[i].choice = k==="sum" ? "sum" : parseInt(k,10);
+      Array.prototype.forEach.call(b.parentNode.querySelectorAll(".mg-opt"), function(x){ x.classList.toggle("on", x===b); });
+    }
+    else if(act==="mapply") applyMerge();
+  });
+  mergeScrim.addEventListener("click", function(e){ if(e.target===mergeScrim){ mergeScrim.classList.remove("open"); plan=null; } });
+
+  function mergeBakKey(){ return "tanaoroshi_mergebak_"+state.whId+"_v1"; }
+  function applyMerge(){
+    if(!plan) return;
+    try{ localStorage.setItem(mergeBakKey(), JSON.stringify(state.rows.map(function(r){ return [r.__actual, r.__memo, r.__by]; }))); }catch(e){}
+    var n=0;
+    Object.keys(plan.rows).forEach(function(i){
+      var r=state.rows[i], p=plan.rows[i];
+      if(p.ents.length){
+        var val, whoList;
+        if(p.choice==="sum"){ val=p.ents.reduce(function(t,e){ return t+e.a; },0); whoList=p.ents.map(function(e){ return e.who; }); }
+        else if(typeof p.choice==="number"){ val=p.ents[p.choice].a; whoList=[p.ents[p.choice].who]; }
+        else { val=p.ents[0].a; whoList=p.ents.map(function(e){ return e.who; }); }
+        var uw=[]; whoList.join("・").split("・").forEach(function(w){ if(w && uw.indexOf(w)<0) uw.push(w); });
+        r.__actual=fmt(val); r.__by=uw.join("・"); n++;
+      }
+      if(p.memos.length){
+        var ms=[]; String(r.__memo||"").split(" / ").concat(p.memos).forEach(function(m){ m=String(m).trim(); if(m && ms.indexOf(m)<0) ms.push(m); });
+        r.__memo=ms.join(" / ");
+      }
+    });
+    mergeScrim.classList.remove("open"); plan=null;
+    recount(); saveNow(); chipsToAll(); state.filter="all"; buildList();
+    toast(n+"件を結合しました");
+  }
+  function undoMerge(){
+    var bak=null; try{ bak=JSON.parse(localStorage.getItem(mergeBakKey())); }catch(e){}
+    if(!Array.isArray(bak) || bak.length!==state.rows.length){ toast("取り消せる結合がありません"); return; }
+    if(!confirm("直前の結合をする前の状態に戻しますか？")) return;
+    state.rows.forEach(function(r,i){ r.__actual=bak[i][0]||""; r.__memo=bak[i][1]||""; r.__by=bak[i][2]||""; });
+    try{ localStorage.removeItem(mergeBakKey()); }catch(e){}
+    recount(); saveNow(); buildList(); closeTeam(); toast("結合を取り消しました");
+  }
+
+  // 共同シート
+  var teamScrim=$("teamScrim"), myNameInput=$("myNameInput");
+  function renderTeam(){
+    myNameInput.value=getMyName();
+    $("sessLine").innerHTML = state.sessionId
+      ? '棚卸ID <b>'+shortSess(state.sessionId)+'</b>　メンバーの画面と同じIDか確認できます'
+      : 'まだリストを配っていません';
+    var hasBak=false; try{ hasBak=!!localStorage.getItem(mergeBakKey()); }catch(e){}
+    $("undoMergeBtn").style.display=hasBak?"":"none";
+  }
+  function openTeam(){ renderTeam(); teamScrim.classList.add("open"); }
+  function closeTeam(){ teamScrim.classList.remove("open"); }
+  $("teamBtn").addEventListener("click", openTeam);
+  teamScrim.addEventListener("click", function(e){ if(e.target===teamScrim) closeTeam(); });
+  myNameInput.addEventListener("input", function(){ setMyName(myNameInput.value); });
+  $("shareSetBtn").addEventListener("click", shareSet);
+  $("shareResultBtn").addEventListener("click", shareResult);
+  $("mergeBtn").addEventListener("click", function(){ mergeInput.click(); });
+  $("undoMergeBtn").addEventListener("click", undoMerge);
 
   // ---------- view switch ----------
   function showData(){ welcomeEl.style.display="none"; hdrEl.style.display=""; ftrEl.style.display="flex"; listEl.style.display="block"; }
